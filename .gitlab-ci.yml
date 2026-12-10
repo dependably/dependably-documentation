@@ -1,3 +1,31 @@
+# Pipeline for the Dependably documentation.
+#
+#   check    spell, markdownlint, links, secrets: run on merge requests, on main
+#            and on tags.
+#   publish  the manual publish:github job on main, which mirrors the commit to
+#            the public repository github.com/dependably/dependably-documentation.
+#
+# The GitHub mirror is not a copy of this history. GitHub requires signed
+# commits on every branch and GitLab history is unsigned, so each run of the
+# mirror job adds ONE squash commit on top of GitHub's main, SSH-signed by the
+# release bot (see ci/mirror-to-github.sh). GitHub main is therefore a chain of
+# signed squash commits whose trees match the mirrored GitLab commits; commit
+# SHAs differ between the two hosts. Each squash commit names its source in a
+# `GitLab-Source: <sha>` trailer.
+#
+# CI/CD variables the mirror reads. All are defined at the group level; none
+# belongs in this file or in the project settings:
+#
+#   GITHUB_TOKEN             contents:write on the GitHub mirror (masked).
+#   RELEASE_SIGNING_KEY_B64  base64 of the release bot's SSH signing key
+#                            (protected + masked).
+#   RELEASE_BOT_EMAIL        a verified email of the GitHub account that holds
+#                            the signing key; used as the committer identity.
+#
+# RELEASE_SIGNING_KEY_B64 is a protected variable, so it is present only on a
+# protected ref. main must stay a protected branch, or the mirror job stops with
+# "RELEASE_SIGNING_KEY_B64 must be set".
+
 stages:
   - check
   - publish
@@ -29,7 +57,7 @@ spell:
 
 markdownlint:
   stage: check
-  image: ${DEP_IMAGE_REGISTRY}/library/node:20-alpine
+  image: ${DEP_IMAGE_REGISTRY}/library/node:26-alpine
   script:
     - npx -y markdownlint-cli2 "docs/**/*.md" "README.md"
 
@@ -50,19 +78,29 @@ secrets:
   script:
     - gitleaks detect --source . --no-banner --redact -v
 
+# Mirrors main to GitHub as one signed squash commit (header comment above;
+# ci/mirror-to-github.sh). Manual, and on main only. No tag is mirrored: the job
+# has no tag rule, so the script never sees CI_COMMIT_TAG.
 publish:github:
   stage: publish
-  image:
-    name: ${DEP_IMAGE_REGISTRY}/alpine/git:latest
-    entrypoint: [""]
+  # Debian + apt, as in the spell job: the runners resolve the Debian mirrors,
+  # while apk on Alpine would first need its repositories pointed at the
+  # registry proxy. Debian stable ships git 2.47; SSH signing needs git 2.34 or
+  # later.
+  image: ${DEP_IMAGE_REGISTRY}/library/debian:stable-slim
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
+  # One mirror run at a time: two concurrent runs would both build on the same
+  # GitHub head and the second push would be rejected as a non-fast-forward.
+  resource_group: github-mirror
+  # Cancellation must not race a push.
+  interruptible: false
   variables:
     GIT_STRATEGY: clone
+    # Full history: the script's drift guard resolves GitHub's head back to a
+    # commit in this repository.
     GIT_DEPTH: 0
   script:
-    - '[ -n "$GITHUB_TOKEN" ] || { echo "GITHUB_TOKEN not set in CI/CD variables"; exit 1; }'
-    - echo "Mirroring $CI_COMMIT_SHA to github.com/dependably/dependably-documentation"
-    - git remote add github "https://x-access-token:${GITHUB_TOKEN}@github.com/dependably/dependably-documentation.git"
-    - git push github HEAD:refs/heads/main
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git openssh-client ca-certificates
+    - bash ci/mirror-to-github.sh dependably/dependably-documentation

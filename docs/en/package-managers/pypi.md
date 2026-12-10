@@ -44,6 +44,34 @@ export UV_INDEX_DEPENDABLY_USERNAME=user
 export UV_INDEX_DEPENDABLY_PASSWORD=<your token>
 ```
 
+### uv outside a project
+
+uv never reads pip's config, and `uv tool install`, `uvx` and `uv pip` outside
+a project have no `pyproject.toml` to take an index from. Without a machine-wide
+setting they go straight to pypi.org. Declare the index once in uv's user config
+instead: `~/.config/uv/uv.toml` on Linux and macOS, `%APPDATA%\uv\uv.toml` on
+Windows. The table is `[[index]]` here, not `[[tool.uv.index]]`:
+
+```toml
+[[index]]
+name = "dependably"
+url = "https://repo.example.com/simple/"
+default = true
+```
+
+Export the same `UV_INDEX_DEPENDABLY_USERNAME` and `UV_INDEX_DEPENDABLY_PASSWORD`
+variables from your shell profile (`~/.bashrc`, `~/.zshrc`). The variables
+only supply credentials. On their own they declare no index, so you still
+need the file.
+
+Large wheels such as `torch` and `triton` can take longer than uv's 30-second
+default to download, especially on a cold cache. Raise the limit if downloads
+time out:
+
+```bash
+export UV_HTTP_TIMEOUT=300
+```
+
 > **Plain HTTP:** if your instance is served over `http://`, also run
 > `pip config set --user global.trusted-host repo.example.com` (pip) or pass
 > `--allow-insecure-host repo.example.com` (uv). Prefer HTTPS where you can.
@@ -80,5 +108,6 @@ Publishing requires a token with a push scope (**push only** or
 pip config unset --user global.index-url
 ```
 
-For uv, remove the `[[tool.uv.index]]` block from `pyproject.toml` and unset
+For uv, remove the `[[tool.uv.index]]` block from `pyproject.toml` (or the
+`[[index]]` block from `~/.config/uv/uv.toml`) and unset
 `UV_INDEX_DEPENDABLY_USERNAME` and `UV_INDEX_DEPENDABLY_PASSWORD`.

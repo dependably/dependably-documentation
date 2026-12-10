@@ -84,7 +84,7 @@ The examples use `repo.example.com`; the page shows your real host.
 
 | Package manager | Install file | Registry URL | Check it works | Publish with |
 | --------------- | ------------ | ------------ | -------------- | ------------ |
-| **PyPI** | `pip.conf` or `pyproject.toml` (project); `~/.config/pip/pip.conf` (machine) | `https://repo.example.com/simple/` | `pip install requests` | twine, with `~/.pypirc` |
+| **PyPI** | `pip.conf` or `pyproject.toml` (project); `~/.config/pip/pip.conf` (machine, pip); `~/.config/uv/uv.toml` (machine, uv) | `https://repo.example.com/simple/` | `pip install requests` | twine, with `~/.pypirc` |
 | **npm** | `.npmrc` | `https://repo.example.com/npm/` | `npm ping`, `npm whoami` | `npm publish` |
 | **NuGet** | `NuGet.config` (project) or `dotnet nuget add source` (machine) | `https://repo.example.com/nuget/v3/index.json` | `dotnet restore` | `dotnet nuget push --api-key <token>` |
 | **Maven** | `pom.xml` or `build.gradle` / `build.gradle.kts`, plus `~/.m2/settings.xml` | `https://repo.example.com/maven/` | `mvn dependency:resolve` | `mvn deploy` or `./gradlew publish` |

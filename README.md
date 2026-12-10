@@ -10,6 +10,7 @@ English is the only language.
 ```
 .claude/skills/docs/               ← the docs skill: how a page is grounded and screenshotted
 scripts/screenshots.mjs            ← retakes every web-UI screenshot from a live instance
+ci/mirror-to-github.sh             ← mirrors main to the public GitHub repository as a signed commit
 docs/
 └── en/
     ├── index.md                     ← product landing page (start here)
