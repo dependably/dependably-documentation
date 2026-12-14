@@ -56,7 +56,7 @@ the allowlist sees the forwarded client IP instead of the proxy's.
 > **Precedence:** an environment variable wins over an instance setting, which
 > wins over the built-in default.
 > When an environment variable is set, the matching field on the
-> [**Metrics access**](../../admin/settings.md#other-tabs) settings tab is
+> [**Metrics access**](../../admin/settings.md#instance-settings-and-metrics-access) settings tab is
 > locked, so there is no conflicting state. If you scrape across a network,
 > remember that `/metrics` is unauthenticated. The IP allowlist (plus your
 > reverse proxy or firewall) is what protects it.
